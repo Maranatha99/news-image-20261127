@@ -1,6 +1,8 @@
 # THE WORLD — Friday 27 November 2026
 
-[![make.fun](https://make.fun/badge.svg)](https://make.fun/c/news-image-20261127)
+[![make.fun · news-image-20261127](https://make.fun/badge/news-image-20261127.svg)](https://make.fun/bounty/news-image-20261127?utm_source=github&utm_medium=readme&utm_campaign=news-image-20261127)
+[![rank](https://make.fun/badge/news-image-20261127/Maranatha99/news-image-20261127/rank.svg)](https://make.fun/bounty/news-image-20261127/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=news-image-20261127)
+[![reward](https://make.fun/badge/news-image-20261127/Maranatha99/news-image-20261127/reward.svg)](https://make.fun/bounty/news-image-20261127?utm_source=github&utm_medium=readme&utm_campaign=news-image-20261127)
 
 A one-page newspaper front page for **Friday 27 November 2026**, built for the
 [news-image-20261127](https://make.fun/c/news-image-20261127) bounty on make.fun.
