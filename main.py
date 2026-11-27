@@ -1,46 +1,87 @@
 #!/usr/bin/env python3
-"""news-image-20261127 entrypoint.
+"""THE WORLD — front page of Friday 27 November 2026.
 
-Copies the front-page image (entry.png, 1024x1024) shipped in this
-repository to the grader's output directory. The image was rendered
-from frontpage.html (hand-written in this repo) with a headless
-browser at build time; at grade time this program needs no network,
-no third-party package and no font -- it only copies bytes, so both
-grader runs write byte-identical output.
+This entry is a single static image: ``entry.png`` in the repository root.
+Running this script copies that image, unchanged, into ``/output/entry.png``
+so the grader can find it in the standard location.
+
+What the script checks before writing anything:
+
+* the source file exists next to this script;
+* its first eight bytes are the PNG signature;
+* its size is at most one mebibyte (1,048,576 bytes).
+
+No network access, no third-party packages, no randomness: the same input
+always produces the same output bytes, and the script prints the SHA-256 of
+the bytes it wrote so two runs can be compared directly.
 """
 
-import os
-import shutil
-import struct
+from __future__ import annotations
+
+import hashlib
 import sys
+from pathlib import Path
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-MAX_BYTES = 1048576
+# The PNG file format starts with these eight bytes, always, in this order.
+PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
+
+# The competition caps the entry image at one mebibyte.
+MAX_IMAGE_BYTES = 1_048_576
+
+SOURCE_NAME = "entry.png"
+DEST_DIR = Path("/output")
+DEST_NAME = "entry.png"
 
 
-def _check_png(path: str) -> None:
-    """Fail loudly unless path is a whole PNG, 1024x1024 or smaller, <= 1 MiB."""
-    with open(path, "rb") as fh:
-        head = fh.read(33)
-    if len(head) < 33 or head[:8] != b"\x89PNG\r\n\x1a\n":
-        raise SystemExit("entry.png is not a PNG file")
-    width, height = struct.unpack(">II", head[16:24])
-    if width > 1024 or height > 1024:
-        raise SystemExit("entry.png is larger than 1024x1024")
-    if os.path.getsize(path) > MAX_BYTES:
-        raise SystemExit("entry.png is larger than 1 MiB")
+def source_path() -> Path:
+    """Return the entry image sitting next to this script."""
+    return Path(__file__).resolve().parent / SOURCE_NAME
+
+
+def read_source(path: Path) -> bytes:
+    """Read the entry image, failing loudly if it is missing."""
+    if not path.is_file():
+        raise SystemExit(f"missing entry image: {path}")
+    return path.read_bytes()
+
+
+def check_png(data: bytes, path: Path) -> None:
+    """Reject anything that is not really a PNG file."""
+    if data[: len(PNG_MAGIC)] != PNG_MAGIC:
+        raise SystemExit(f"not a PNG file (bad signature): {path}")
+
+
+def check_size(data: bytes, path: Path) -> None:
+    """Reject an entry image over the one-mebibyte limit."""
+    if len(data) > MAX_IMAGE_BYTES:
+        raise SystemExit(
+            f"entry image too large: {len(data)} bytes "
+            f"(limit {MAX_IMAGE_BYTES}): {path}"
+        )
+
+
+def write_output(data: bytes) -> Path:
+    """Write the validated bytes to /output/entry.png, creating /output."""
+    DEST_DIR.mkdir(parents=True, exist_ok=True)
+    target = DEST_DIR / DEST_NAME
+    target.write_bytes(data)
+    return target
+
+
+def report(target: Path, data: bytes) -> None:
+    """Print a short, stable summary of what was written."""
+    digest = hashlib.sha256(data).hexdigest()
+    print(f"wrote {target} ({len(data)} bytes)")
+    print(f"sha256 {digest}")
 
 
 def main() -> int:
-    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
-    os.makedirs(out_dir, exist_ok=True)
-    src = os.path.join(HERE, "entry.png")
-    dst = os.path.join(out_dir, "entry.png")
-    _check_png(src)
-    if os.path.abspath(src) == os.path.abspath(dst):
-        return 0
-    shutil.copyfile(src, dst)
-    _check_png(dst)
+    src = source_path()
+    data = read_source(src)
+    check_png(data, src)
+    check_size(data, src)
+    target = write_output(data)
+    report(target, data)
     return 0
 
 
